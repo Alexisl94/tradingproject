@@ -1,0 +1,25 @@
+[Unit]
+Description=Bot d'alertes trading 5m
+After=network.target
+
+[Service]
+Type=simple
+User=YOUR_USERNAME
+WorkingDirectory=/home/YOUR_USERNAME/bots/tradingproject/bot-5m
+ExecStart=/usr/bin/python3 /home/YOUR_USERNAME/bots/tradingproject/bot-5m/main.py
+
+# Redémarrage automatique en cas de crash
+Restart=always
+RestartSec=10
+
+# Logs
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=bot-5m
+
+# Limites de ressources (optionnel)
+MemoryLimit=512M
+CPUQuota=50%
+
+[Install]
+WantedBy=multi-user.target
