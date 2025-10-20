@@ -124,12 +124,33 @@ def calculate_sl_tp_v2(df: pd.DataFrame, entry_price: float, side: str, symbol: 
             # For shorts, SL just above OB high
             alternative_sl = float(last_ob_high) + (current_atr * 0.3)
 
+    # Determine precision based on asset type
+    asset_type = config.get('asset_type', 'crypto')
+
+    # Set precision for rounding
+    if asset_type == 'forex':
+        if 'JPY' in symbol.upper():
+            precision = 3
+        else:
+            precision = 5
+    elif asset_type == 'crypto':
+        if entry_price >= 1000:
+            precision = 2
+        elif entry_price >= 100:
+            precision = 2
+        elif entry_price >= 1:
+            precision = 3
+        else:
+            precision = 6
+    else:  # commodities, indices
+        precision = 2
+
     return {
-        # Primary SL/TP levels
-        'stop_loss': round(stop_loss, 2),
-        'take_profit_1': round(take_profit_1, 2),
-        'take_profit_2': round(take_profit_2, 2),
-        'take_profit_3': round(take_profit_3, 2),
+        # Primary SL/TP levels (with adaptive precision)
+        'stop_loss': round(stop_loss, precision),
+        'take_profit_1': round(take_profit_1, precision),
+        'take_profit_2': round(take_profit_2, precision),
+        'take_profit_3': round(take_profit_3, precision),
 
         # Percentages
         'sl_percentage': round(sl_pct, 2),
@@ -149,13 +170,13 @@ def calculate_sl_tp_v2(df: pd.DataFrame, entry_price: float, side: str, symbol: 
         'tp3_size_pct': 20,
 
         # Metrics
-        'atr': round(current_atr, 2),
+        'atr': round(current_atr, precision),
         'sl_multiplier': sl_multiplier,
         'tp1_multiplier': tp1_multiplier,
         'tp2_multiplier': tp2_multiplier,
 
         # Alternative levels
-        'alternative_sl': round(alternative_sl, 2) if alternative_sl else None,
+        'alternative_sl': round(alternative_sl, precision) if alternative_sl else None,
         'use_order_block_sl': alternative_sl is not None,
     }
 
