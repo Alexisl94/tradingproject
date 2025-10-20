@@ -254,9 +254,56 @@ def detect_signals_simple(df_entry: pd.DataFrame,
     return [signal]
 
 
+def get_precision_for_symbol(symbol: str, price: float) -> int:
+    """
+    Get appropriate decimal precision for symbol.
+
+    Args:
+        symbol: Trading symbol
+        price: Current price
+
+    Returns:
+        Number of decimal places to display
+    """
+    from utils.asset_config import get_asset_type
+
+    asset_type = get_asset_type(symbol)
+
+    # Forex: 4-5 decimals (pips precision)
+    if asset_type == 'forex':
+        # JPY pairs use 2-3 decimals, others 4-5
+        if 'JPY' in symbol.upper():
+            return 3
+        return 5
+
+    # Crypto: depends on price
+    elif asset_type == 'crypto':
+        if price >= 1000:  # BTC
+            return 2
+        elif price >= 100:  # ETH, BNB
+            return 2
+        elif price >= 1:
+            return 3
+        else:
+            return 6
+
+    # Commodities (Gold): 2 decimals
+    elif asset_type == 'commodities':
+        if 'XAU' in symbol.upper() or 'GOLD' in symbol.upper():
+            return 2
+        return 2
+
+    # Indices: 2 decimals
+    elif asset_type == 'indices':
+        return 2
+
+    # Default: 2 decimals
+    return 2
+
+
 def format_signal_message_simple(signal: dict, symbol: str, sl_tp: dict) -> str:
     """
-    Format simplified signal message.
+    Format simplified signal message with adaptive precision.
 
     Args:
         signal: Signal dictionary
@@ -269,6 +316,9 @@ def format_signal_message_simple(signal: dict, symbol: str, sl_tp: dict) -> str:
     icon = "🟢" if signal['side'] == "long" else "🔴"
     direction = "ACHAT" if signal['side'] == "long" else "VENTE"
     confidence_pct = (signal['confidence_score'] / signal['max_score']) * 100
+
+    # Get precision for this symbol
+    precision = get_precision_for_symbol(symbol, signal['price'])
 
     # Rating
     if confidence_pct >= 80:
@@ -284,14 +334,14 @@ def format_signal_message_simple(signal: dict, symbol: str, sl_tp: dict) -> str:
         f"{icon} {direction} {symbol}\n"
         f"{'─'*30}\n"
         f"\n"
-        f"💰 ENTRÉE: {signal['price']:.2f}\n"
+        f"💰 ENTRÉE: {signal['price']:.{precision}f}\n"
         f"\n"
         f"🎯 OBJECTIFS\n"
-        f"   TP1: {sl_tp['take_profit_1']:.2f} (+{sl_tp['tp1_percentage']:.1f}%)\n"
-        f"   TP2: {sl_tp['take_profit_2']:.2f} (+{sl_tp['tp2_percentage']:.1f}%)\n"
+        f"   TP1: {sl_tp['take_profit_1']:.{precision}f} (+{sl_tp['tp1_percentage']:.1f}%)\n"
+        f"   TP2: {sl_tp['take_profit_2']:.{precision}f} (+{sl_tp['tp2_percentage']:.1f}%)\n"
         f"\n"
         f"🛑 PROTECTION\n"
-        f"   SL: {sl_tp['stop_loss']:.2f} (-{sl_tp['sl_percentage']:.1f}%)\n"
+        f"   SL: {sl_tp['stop_loss']:.{precision}f} (-{sl_tp['sl_percentage']:.1f}%)\n"
         f"   R:R = 1:{sl_tp['risk_reward_ratio']:.1f}\n"
         f"\n"
         f"📊 ANALYSE\n"

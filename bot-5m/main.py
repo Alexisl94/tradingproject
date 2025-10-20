@@ -100,9 +100,14 @@ def run():
                             msg = format_signal_message_simple(sig, symbol, sl_tp)
 
                             notify(msg)
-                            log.info(f"🎯 SIGNAL: {symbol} {sig['side'].upper()} @ {sig['price']:.2f} (Confidence: {sig['confidence_score']}/5 - {sig['confidence_score']/5*100:.0f}%)")
+
+                            # Get precision for logging
+                            from strategy.entry_rules_simple import get_precision_for_symbol
+                            precision = get_precision_for_symbol(symbol, sig['price'])
+
+                            log.info(f"🎯 SIGNAL: {symbol} {sig['side'].upper()} @ {sig['price']:.{precision}f} (Confidence: {sig['confidence_score']}/5 - {sig['confidence_score']/5*100:.0f}%)")
                             log.info(f"   Trend: {sig['trend_direction']} ({sig['htf_source']}) | RSI: {sig['rsi']:.0f} | ADX: {sig['adx']:.0f}")
-                            log.info(f"   SL: {sl_tp['stop_loss']:.2f} | TP1: {sl_tp['take_profit_1']:.2f} | TP2: {sl_tp['take_profit_2']:.2f} | R:R: 1:{sl_tp['risk_reward_ratio']:.1f}")
+                            log.info(f"   SL: {sl_tp['stop_loss']:.{precision}f} | TP1: {sl_tp['take_profit_1']:.{precision}f} | TP2: {sl_tp['take_profit_2']:.{precision}f} | R:R: 1:{sl_tp['risk_reward_ratio']:.1f}")
 
                         else:
                             log.debug(f"⏳ {symbol} {sig['side']}: Signal in cooldown")
